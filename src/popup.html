@@ -1,21 +1,105 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>0Password</title>
   <style>
+    /* 시안: docs/design/screens.html 2번. 브라우저 테마(밝게/어둡게)를 따른다 */
+    :root {
+      --panel-bg: #ffffff;
+      --panel-fg: #1c211f;
+      --panel-line: #e3e6e4;
+      --muted: #5d6662;
+      --accent: #1f6b5a;
+      --bg: #f5f6f4;
+      --bad: #c2362b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --panel-bg: #292a2d;
+        --panel-fg: #e8eaed;
+        --panel-line: #3c4043;
+        --muted: #9aa0a6;
+        --accent: #8ab4f8;
+        --bg: #202124;
+        --bad: #f28b82;
+      }
+    }
+    * { box-sizing: border-box; }
     body {
       width: 320px;
-      min-height: 200px;
       margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      font-size: 14px;
+      background: var(--panel-bg);
+      color: var(--panel-fg);
+      font: 13px/1.45 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     }
+    .p-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--panel-line); }
+    .p-head svg { flex: none; width: 20px; height: 20px; }
+    .p-head .name { font-weight: 700; font-size: 14px; flex: 1; }
+    .dev { font: 600 10px ui-monospace, Menlo, monospace; letter-spacing: .05em; padding: 2px 6px; border-radius: 4px; background: #e8a13a; color: #2a1d06; }
+    .pbtn {
+      flex: none;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .p-body { padding: 14px; display: grid; gap: 12px; }
+    .p-host { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
+    .p-sub { font-size: 12px; color: var(--muted); }
+    .p-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .p-rules li { padding-left: 14px; position: relative; }
+    .p-rules li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+    .p-rules button.chars-toggle {
+      all: unset;
+      cursor: pointer;
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+    .p-rules button.chars-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .chars {
+      display: block;
+      margin-top: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--panel-line);
+      font: 12px/1.5 ui-monospace, Menlo, monospace;
+      word-break: break-all;
+    }
+    .chars[hidden] { display: none; }
+    .p-empty { display: grid; gap: 4px; }
+    .p-empty strong { font-size: 14px; }
+    .skel { height: 10px; border-radius: 4px; background: var(--panel-line); }
+    @media (prefers-reduced-motion: no-preference) { .skel { animation: pulse 1.4s ease-in-out infinite; } }
+    @keyframes pulse { 50% { opacity: .5; } }
+    .p-dev { border-top: 1px dashed var(--panel-line); padding: 12px 14px 14px; display: grid; gap: 8px; }
+    .p-dev label { font-size: 12px; color: var(--muted); }
+    .p-dev input { font: 12px ui-monospace, Menlo, monospace; padding: 7px 8px; border: 1px solid var(--panel-line); border-radius: 6px; background: var(--bg); color: var(--panel-fg); width: 100%; }
+    .p-dev input[aria-invalid="true"] { border-color: var(--bad); }
+    .p-dev .error { font-size: 12px; color: var(--bad); }
+    .p-dev .row { display: flex; gap: 6px; justify-content: flex-end; }
+    .p-dev .row .pbtn { padding: 4px 8px; font-size: 11px; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <h1>0Password</h1>
+  <header class="p-head">
+    <svg viewBox="0 0 128 128" aria-hidden="true">
+      <circle cx="64" cy="64" r="32" fill="none" stroke="currentColor" stroke-width="14" />
+      <line x1="30" y1="98" x2="98" y2="30" stroke="currentColor" stroke-width="14" stroke-linecap="round" />
+    </svg>
+    <span class="name">0Password</span>
+    <span class="dev" id="dev-badge" hidden>DEV</span>
+    <button class="pbtn" type="button" id="retry" hidden></button>
+  </header>
+  <main class="p-body" id="body" aria-live="polite"></main>
 </body>
 </html>
