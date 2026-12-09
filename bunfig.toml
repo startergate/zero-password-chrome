@@ -1,0 +1,3 @@
+[test]
+# webpack DefinePlugin 이 채우는 __DEV__ 같은 빌드 상수를 테스트에서도 정의한다
+preload = ["./test/setup.ts"]

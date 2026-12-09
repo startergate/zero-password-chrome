@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "0password",
   "version": "1.0.0",
+  "default_locale": "en",
   "description": "Password Rule Manager",
   "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": ["<all_urls>"],

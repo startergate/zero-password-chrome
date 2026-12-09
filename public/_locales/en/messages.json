@@ -1,0 +1,68 @@
+{
+  "popupRulesTitle": {
+    "message": "Password rules",
+    "description": "팝업: 규칙 있음 상태의 부제"
+  },
+  "popupOtherDomainRules": {
+    "message": "Rules for $DOMAIN$",
+    "description": "팝업: 상위 도메인 등 다른 항목이 매칭됐을 때의 부제",
+    "placeholders": {
+      "domain": {
+        "content": "$1",
+        "example": "www.coupang.com"
+      }
+    }
+  },
+  "popupNoRequirements": {
+    "message": "No specific requirements",
+    "description": "팝업: 규칙에 줄이 하나도 없을 때"
+  },
+  "popupNotFoundTitle": {
+    "message": "No rules for this site yet",
+    "description": "팝업: 규칙 없음"
+  },
+  "popupNotFoundBody": {
+    "message": "You can report it on GitHub.",
+    "description": "팝업: 규칙 없음 안내"
+  },
+  "popupErrorTitle": {
+    "message": "Couldn't load the rules",
+    "description": "팝업: 조회 실패"
+  },
+  "popupErrorBody": {
+    "message": "Check your connection.",
+    "description": "팝업: 조회 실패 안내"
+  },
+  "popupRetry": {
+    "message": "Try again",
+    "description": "팝업: 다시 시도 버튼"
+  },
+  "popupNotWebTitle": {
+    "message": "Rules aren't available on this page",
+    "description": "팝업: http(s) 가 아닌 탭"
+  },
+  "popupLoading": {
+    "message": "Loading",
+    "description": "팝업: 불러오는 중 (스크린 리더용)"
+  },
+  "popupShowCharacters": {
+    "message": "Show characters",
+    "description": "팝업: 문자 목록 펼치기 (스크린 리더용)"
+  },
+  "devApiBaseUrl": {
+    "message": "API address",
+    "description": "개발 빌드: API 주소 입력란"
+  },
+  "devUseDefault": {
+    "message": "Use default",
+    "description": "개발 빌드: 기본 API 주소로"
+  },
+  "devClearCache": {
+    "message": "Clear cache",
+    "description": "개발 빌드: 캐시 비우기"
+  },
+  "devInvalidUrl": {
+    "message": "Enter an http(s) address.",
+    "description": "개발 빌드: 잘못된 API 주소"
+  }
+}

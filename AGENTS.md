@@ -16,7 +16,7 @@
 ## 스택과 배포
 
 - TypeScript + webpack (`npm run dev` 개발 빌드·감시, `npm run build` 프로덕션 빌드, 결과는 `dist/`).
-- 테스트는 `bun test` (`test/`). 수동 테스트 페이지는 `bun run serve:test` (`test-pages/`).
+- 테스트는 `bun test` (`test/`). `__DEV__` 는 `test/setup.ts` 가 `true` 로 정의한다 (`bunfig.toml`). 수동 테스트 페이지는 `bun run serve:test` (`test-pages/`).
 - 규칙 조회는 npm `zero-password` 의 lite 진입점(`zero-password/lite`)을 쓴다. 기본 API 는 `https://0password.startergate.dev`.
 - 배포는 크롬 웹스토어 (1.0 목표, 아직 등록 전).
 - 개발 빌드에서만 켜지는 코드는 `__DEV__` 상수로 감싼다. 프로덕션 빌드에서 통째로 빠져야 한다.
@@ -30,8 +30,12 @@
 | `src/panelLayout.ts` | 패널·로고 위치와 표시 줄을 정하는 순수 함수 |
 | `src/detection.ts` | 입력란이 로그인/가입/변경 폼인지 판별하는 순수 함수 (`classifyPasswordField`, `shouldShowRule`) |
 | `src/background.ts` | 메시지를 받아 규칙 조회 |
-| `src/rules.ts` | lite 클라이언트로 규칙 조회·캐시 (`lookupRule`) |
+| `src/rules.ts` | lite 클라이언트로 규칙 조회·캐시 (`lookupRule`), 개발 빌드의 API 주소 바꾸기·캐시 비우기 |
 | `src/messages.ts` | content/popup ↔ background 메시지 형식 |
 | `src/popup.ts`, `src/popup.html` | 익스텐션 아이콘 팝업 |
+| `src/popupState.ts` | 팝업 상태(불러오는 중·규칙 있음·없음·실패·웹사이트 아님)를 정하는 순수 함수 |
+| `src/ruleStorage.ts` | lite 캐시 저장소(chrome 자체 키 접두사)와 캐시 비우기 |
+| `src/devSettings.ts` | 개발 빌드 설정(API 주소) 저장 키 |
+| `public/_locales/` | chrome 고정 문구 (en, ko). `chrome.i18n.getMessage` 로 쓴다 |
 | `src/devBadge.ts` | 개발 빌드 전용 판별 결과 배지 |
 | `public/manifest.json` | manifest, 아이콘 |
