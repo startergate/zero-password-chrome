@@ -85,7 +85,7 @@ content script 와 popup 이 background 에 보내는 메시지는 하나다 (`m
 - 하위 호환 (호승 결정): 규칙 형식은 새 조건을 선택 항목으로만 추가하고, 읽는 쪽은 모르는 항목을 무시한다. 익스텐션은 설치된 시점의 `zero-password` 버전을 번들하므로, API 가 더 새로운 형식의 규칙을 줘도 아는 항목만 문구로 보여주고 검사한다. 모르는 항목 때문에 오류를 내거나 패널을 숨기지 않는다.
 - lite 클라이언트(`createLiteClient()`)가 `chrome.storage.local` 에 하루 동안 캐시한다. 규칙 없음(404)도 캐시한다. 저장소는 chrome 이 직접 만들어 넘기고(`ruleStorage.ts`), 키는 `ruleCache:<호스트>` 다. lite 내부 키 형식에 기대지 않고 캐시를 비우기 위해서다 (호승 결정).
 - 네트워크·서버 오류는 캐시하지 않고 `network` 로 돌려준다. 다음 페이지 로드에서 다시 시도한다.
-- 점이 없는 호스트(`localhost` 등)는 요청 없이 `not_found` 다.
+- 점이 없는 호스트(`localhost` 등)와 IP 주소(`192.168.0.1` 등)는 요청 없이 `not_found` 다 (IP 주소는 `zero-password` 0.2.1 부터).
 - content script 는 한 페이지에서 규칙을 한 번만 요청한다.
 
 ## 3. 입력란 판별 (구현됨)
