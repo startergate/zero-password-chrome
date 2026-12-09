@@ -47,7 +47,7 @@
 | 비밀번호 입력란 판별 (로그인/가입/변경) | 구현됨 | #2 |
 | lite 로 규칙 조회·캐시 | 구현됨 | #1 |
 | 로그인 폼에서만 조회 | 구현됨 | #14, #15 |
-| 로그인 입력란 규칙 패널 (§4) | **[계획]** | #3 |
+| 로그인 입력란 규칙 패널 (§4) | 구현됨 | #3 |
 | 입력 중 규칙별 충족 여부 (§4.4) | **[계획]** | #4 |
 | 팝업 (§5) | **[계획]** | #5 |
 | 제보하기 (§6) | **[계획]** | #7 |
@@ -59,7 +59,7 @@
 
 | 구성 요소 | 하는 일 |
 | --- | --- |
-| content script (`content.ts`) | 모든 페이지에서 돈다. 보이는 `input[type=password]` 를 찾아 판별하고, 로그인 폼이면 background 에 규칙을 요청한다. 규칙 패널을 그린다 **[계획]**. |
+| content script (`content.ts`) | 모든 페이지에서 돈다. 보이는 `input[type=password]` 를 찾아 판별하고, 로그인 폼이면 background 에 규칙을 요청하고 입력란 로고와 규칙 패널을 그린다 (`fieldUi.ts`). |
 | background (`background.ts`, `rules.ts`) | 메시지를 받아 lite 클라이언트로 규칙을 찾는다. 네트워크 요청은 여기서만 한다. |
 | popup (`popup.ts`) | 현재 탭의 호스트로 background 에 규칙을 요청해 보여준다 **[계획]**. |
 
@@ -95,7 +95,7 @@ content script 와 popup 이 background 에 보내는 메시지는 하나다 (`m
 - 결과는 `login` / `signup` / `change` / `unknown`. 규칙은 `login` 일 때만 조회하고 보여준다 (`shouldShowRule`).
 - 개발 빌드에서는 입력란 옆에 판별 결과 배지가 뜨고 입력란에 `data-0password-kind` 속성이 붙는다.
 
-## 4. 로그인 입력란 규칙 패널 **[계획]**
+## 4. 로그인 입력란 규칙 패널
 
 시안: [`design/screens.html`](design/screens.html) 1번.
 
@@ -143,9 +143,11 @@ content script 와 popup 이 background 에 보내는 메시지는 하나다 (`m
 | `forbidden.maxSequence: 3` | `연속된 문자(abcd, 4321) 4자 이상 불가` |
 | `forbidden.id` | `아이디 포함 불가` (§4.4 아이디 검사) |
 
+문자 목록이 길어 줄 대신 `characters` 로 온 줄(`사용 가능한 특수문자 제한됨` 등)은 점선 밑줄로 표시하고, 누르면 줄 아래에 목록을 펼치고 다시 누르면 접는다 (호승 결정). 눌러도 입력란 포커스는 유지된다. `onlyWhenUnmet` 줄은 충족 여부 표시(§4.4) 전까지 그리지 않는다.
+
 규칙에 줄이 하나도 안 나오면(모든 항목이 허용·비필수) 패널을 띄우지 않고 입력란 로고만 붙인다 (호승 확인). 팝업에는 "특별한 제한 없음"(영어 "No specific requirements")으로 보여준다 (호승 확인).
 
-### 4.4 충족 여부 표시
+### 4.4 충족 여부 표시 **[계획]**
 
 검사는 db 의 `checkPassword(rule, password)` 결과(`RuleViolation[]`)를 각 줄에 붙은 위반 코드와 맞춰 한다 (§4.3). 입력값은 content script 안에서만 쓰고 어디에도 보내거나 저장하지 않는다.
 

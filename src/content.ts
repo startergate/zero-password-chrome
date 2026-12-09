@@ -1,6 +1,9 @@
+import { describeRule } from 'zero-password/lite';
 import { classifyPasswordField, FormKind, PasswordFieldContext, shouldShowRule } from './detection';
 import { showDetectionBadge } from './devBadge';
+import { attachFieldUi } from './fieldUi';
 import { GetRuleRequest, GetRuleResponse } from './messages';
+import { displayLines } from './panelLayout';
 
 const MAX_TEXT_LENGTH = 2000;
 
@@ -78,8 +81,13 @@ function handlePasswordField(input: HTMLInputElement, kind: FormKind): void {
   if (!shouldShowRule(kind)) return;
   requestRule().then((response) => {
     if (__DEV__) updateBadge?.(response);
-    // 규칙 표시 UI 는 #3 에서 붙인다
-    console.debug('[0password]', kind, input, response);
+    // 규칙이 없거나(not_found) 조회에 실패하면(network) 페이지에는 아무것도 띄우지 않는다 (spec §4.1)
+    if (!response.ok) return;
+    // 응답을 기다리는 사이 입력란이 사라졌으면(SPA 화면 전환 등) 붙이지 않는다
+    if (!input.isConnected) return;
+    // 문구는 db 가 브라우저 UI 언어로 만든다. 영어·한국어가 아니면 영어 (spec §4.3)
+    const lines = describeRule(response.rule, { locale: chrome.i18n.getUILanguage() });
+    attachFieldUi(input, displayLines(lines));
   });
 }
 
