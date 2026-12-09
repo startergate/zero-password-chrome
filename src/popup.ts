@@ -4,7 +4,7 @@
 import { DEFAULT_API_BASE_URL } from 'zero-password/lite';
 import { DEV_API_BASE_URL_KEY, isValidApiBaseUrl } from './devSettings';
 import { DevClearCacheRequest, DevResponse, DevSetApiBaseUrlRequest, GetRuleRequest, GetRuleResponse } from './messages';
-import { hostOf, isOtherDomainMatch, PopupState, stateFromResponse } from './popupState';
+import { createLatestRequest, hostOf, isOtherDomainMatch, PopupState, stateFromResponse } from './popupState';
 
 const t = (key: string, substitutions?: string | string[]) => chrome.i18n.getMessage(key, substitutions);
 
@@ -101,8 +101,10 @@ function render(state: PopupState): void {
 }
 
 let currentHost: string | null = null;
+const latestLoad = createLatestRequest();
 
 async function load(): Promise<void> {
+  const isLatest = latestLoad.begin();
   if (!currentHost) {
     render({ kind: 'notWeb' });
     return;
@@ -113,6 +115,7 @@ async function load(): Promise<void> {
   const response = await chrome.runtime
     .sendMessage<GetRuleRequest, GetRuleResponse>(request)
     .catch((): GetRuleResponse => ({ ok: false, error: 'network' }));
+  if (!isLatest()) return;
   render(stateFromResponse(host, response ?? { ok: false, error: 'network' }, chrome.i18n.getUILanguage()));
 }
 

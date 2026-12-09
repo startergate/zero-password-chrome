@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { isValidApiBaseUrl } from '../src/devSettings';
 import { isDevClearCacheRequest, isDevSetApiBaseUrlRequest, isGetRuleRequest } from '../src/messages';
-import { hostOf, isOtherDomainMatch, stateFromResponse } from '../src/popupState';
+import { createLatestRequest, hostOf, isOtherDomainMatch, stateFromResponse } from '../src/popupState';
 import { clearRuleCache, createRuleStorage } from '../src/ruleStorage';
 import { createFakeStorageArea } from './fakeStorage';
 
@@ -81,4 +81,13 @@ test('API 주소는 http(s) 주소이거나 빈 값', () => {
   expect(isValidApiBaseUrl('')).toBe(true);
   expect(isValidApiBaseUrl('localhost:3000')).toBe(false);
   expect(isValidApiBaseUrl('ftp://a.com')).toBe(false);
+});
+
+test('늦게 끝난 이전 요청은 결과를 쓰지 않는다', () => {
+  const latest = createLatestRequest();
+  const first = latest.begin();
+  expect(first()).toBe(true);
+  const second = latest.begin();
+  expect(first()).toBe(false);
+  expect(second()).toBe(true);
 });
