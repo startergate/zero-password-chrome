@@ -68,6 +68,12 @@ describe('lookupRule', () => {
     expect(calls.length).toBe(0);
   });
 
+  test('IP 주소도 요청 없이 not_found', async () => {
+    respond = () => Response.json({});
+    expect(await lookupRule('192.168.0.1')).toEqual({ ok: false, error: 'not_found' });
+    expect(calls.length).toBe(0);
+  });
+
   test('네트워크 오류는 network 이고 캐시하지 않아 다음에 다시 시도한다', async () => {
     let online = false;
     respond = () => {
