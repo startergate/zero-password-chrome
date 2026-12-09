@@ -38,3 +38,17 @@ export function stateFromResponse(host: string, response: GetRuleResponse, local
 export function isOtherDomainMatch(state: { host: string; domain: string }): boolean {
   return state.domain !== state.host.toLowerCase();
 }
+
+/**
+ * 마지막으로 시작한 요청만 결과를 쓰게 한다. begin() 이 돌려준 함수는
+ * 그 뒤에 다른 요청이 시작되지 않았을 때만 true 다 (다시 시도·API 주소 변경 중 늦게 온 이전 응답 무시).
+ */
+export function createLatestRequest(): { begin(): () => boolean } {
+  let latest = 0;
+  return {
+    begin() {
+      const id = ++latest;
+      return () => id === latest;
+    },
+  };
+}
