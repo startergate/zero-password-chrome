@@ -2,8 +2,8 @@ import { describeRule } from 'zero-password/lite';
 import { classifyPasswordField, FormKind, PasswordFieldContext, shouldShowRule } from './detection';
 import { showDetectionBadge } from './devBadge';
 import { attachFieldUi } from './fieldUi';
+import { findFormContainer, isVisibleInput } from './idField';
 import { GetRuleRequest, GetRuleResponse } from './messages';
-import { displayLines } from './panelLayout';
 
 const MAX_TEXT_LENGTH = 2000;
 
@@ -12,15 +12,6 @@ const processed = new WeakSet<HTMLInputElement>();
 
 // 한 페이지에서는 같은 호스트의 규칙을 한 번만 요청한다.
 let rulePromise: Promise<GetRuleResponse> | null = null;
-
-function isVisible(input: HTMLInputElement): boolean {
-  return input.getClientRects().length > 0 && getComputedStyle(input).visibility !== 'hidden';
-}
-
-// form 태그가 없는 SPA 화면도 있어서, 비밀번호 칸을 감싸는 가까운 묶음을 폼으로 본다
-function findContainer(input: HTMLInputElement): ParentNode {
-  return input.form ?? input.closest('form, [role="form"], dialog, [role="dialog"], main') ?? document.body;
-}
 
 function readText(container: ParentNode): string {
   const parts: string[] = [];
@@ -41,9 +32,9 @@ function readSubmitText(input: HTMLInputElement, container: ParentNode): string 
 }
 
 function buildContext(input: HTMLInputElement): PasswordFieldContext {
-  const container = findContainer(input);
+  const container = findFormContainer(input);
   const passwordFields = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="password"]')).filter(
-    isVisible,
+    isVisibleInput,
   );
   return {
     autocomplete: input.autocomplete.toLowerCase(),
@@ -87,13 +78,13 @@ function handlePasswordField(input: HTMLInputElement, kind: FormKind): void {
     if (!input.isConnected) return;
     // 문구는 db 가 브라우저 UI 언어로 만든다. 영어·한국어가 아니면 영어 (spec §4.3)
     const lines = describeRule(response.rule, { locale: chrome.i18n.getUILanguage() });
-    attachFieldUi(input, displayLines(lines));
+    attachFieldUi(input, response.rule, lines);
   });
 }
 
 function scan(): void {
   document.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((input) => {
-    if (processed.has(input) || !isVisible(input)) return;
+    if (processed.has(input) || !isVisibleInput(input)) return;
     processed.add(input);
     handlePasswordField(input, classifyPasswordField(buildContext(input)));
   });

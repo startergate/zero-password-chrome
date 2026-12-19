@@ -26,8 +26,10 @@
 | 파일 | 역할 |
 | --- | --- |
 | `src/content.ts` | 비밀번호 입력란 찾기, 로그인 폼이면 background 에 규칙 요청, 규칙 패널 표시 |
-| `src/fieldUi.ts` | 입력란 오른쪽 로고 버튼과 규칙 패널 (shadow root, 열기·닫기·위치) |
-| `src/panelLayout.ts` | 패널·로고 위치와 표시 줄을 정하는 순수 함수 |
+| `src/fieldUi.ts` | 입력란 오른쪽 로고 버튼과 규칙 패널 (shadow root, 열기·닫기·위치, 입력 중 충족 여부 표시) |
+| `src/panelLayout.ts` | 패널·로고 위치를 정하는 순수 함수 |
+| `src/lineStatus.ts` | 입력 중 줄마다 충족 상태와 입력란 로고 색을 정하는 순수 함수 (`lineStatuses`) |
+| `src/idField.ts` | 비밀번호 칸과 같은 폼의 아이디 칸 찾기 (`findIdField`, 고르는 순서는 순수 함수 `pickIdField`), 폼 묶음 기준 (`findFormContainer`) |
 | `src/detection.ts` | 입력란이 로그인/가입/변경 폼인지 판별하는 순수 함수 (`classifyPasswordField`, `shouldShowRule`) |
 | `src/background.ts` | 메시지를 받아 규칙 조회 |
 | `src/rules.ts` | lite 클라이언트로 규칙 조회·캐시 (`lookupRule`), 개발 빌드의 API 주소 바꾸기·캐시 비우기 |

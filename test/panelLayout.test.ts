@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { describeRule } from 'zero-password/lite';
 import {
   Box,
-  displayLines,
   LOGO_INSET,
   LOGO_SIZE,
   PANEL_GAP,
@@ -66,17 +64,6 @@ describe('placeLogo', () => {
 
   test('기존 오른쪽 아이콘이 있으면 그 왼쪽에 둔다', () => {
     expect(placeLogo(box(100, 200, 300, 40), 370).left).toBe(370 - LOGO_INSET - LOGO_SIZE);
-  });
-});
-
-describe('displayLines', () => {
-  test('onlyWhenUnmet 줄은 뺀다', () => {
-    const lines = displayLines(describeRule({ length: { min: 8, max: 16 } }, { locale: 'ko' }));
-    expect(lines.map((line) => line.text)).toEqual(['8~16자']);
-  });
-
-  test('제한이 없는 규칙은 줄이 없다', () => {
-    expect(displayLines(describeRule({}, { locale: 'ko' }))).toEqual([]);
   });
 });
 

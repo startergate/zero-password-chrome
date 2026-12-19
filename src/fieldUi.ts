@@ -1,8 +1,11 @@
-// 로그인 비밀번호 입력란에 붙는 로고 버튼과 규칙 패널 (spec §4.1~4.3, §4.5).
+// 로그인 비밀번호 입력란에 붙는 로고 버튼과 규칙 패널 (spec §4.1~4.5).
 // 페이지 스타일과 섞이지 않도록 shadow root 안에 그리고, 위치는 뷰포트 기준(position: fixed)으로 잡는다.
-// 입력값은 읽지 않는다. 충족 여부 표시(#4)는 이 위에 붙인다.
+// 입력하는 동안 줄마다 충족 여부를 표시한다 (§4.4). 비밀번호·아이디 값은 이 파일의 지역 변수로만 쓰고
+// 로그·메시지·storage 어디에도 넣지 않는다.
 
-import type { RuleLine } from 'zero-password/lite';
+import { checkPassword, type Rule, type RuleLine } from 'zero-password/lite';
+import { findIdField } from './idField';
+import { LineState, lineStatuses, UncheckedReason } from './lineStatus';
 import { Box, panelWidth, placeLogo, placePanel, spacedCharacters } from './panelLayout';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -17,6 +20,8 @@ const STYLE = `
     --panel-line: #e3e6e4;
     --muted: #5d6662;
     --pending: #9aa39f;
+    --ok: #1f8a4c;
+    --bad: #c2362b;
     --shadow: 0 8px 24px rgba(20, 30, 26, .14), 0 1px 3px rgba(20, 30, 26, .12);
   }
   @media (prefers-color-scheme: dark) {
@@ -26,6 +31,8 @@ const STYLE = `
       --panel-line: #343c39;
       --muted: #9aa5a0;
       --pending: #6c7672;
+      --ok: #4cc27f;
+      --bad: #f0786d;
       --shadow: 0 8px 24px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
     }
   }
@@ -45,6 +52,9 @@ const STYLE = `
     pointer-events: auto;
   }
   .zp-logo:hover { background: rgba(127, 127, 127, .15); }
+  /* 입력값이 있으면 모두 충족은 초록, 미충족이 있으면 빨강. default 는 place() 가 넣는 입력란 글자색 (spec §4.5) */
+  .zp-logo[data-state="met"] { color: var(--ok) !important; }
+  .zp-logo[data-state="unmet"] { color: var(--bad) !important; }
   .zp-logo svg { width: 20px; height: 20px; display: block; }
   .zp-panel {
     position: fixed;
@@ -60,11 +70,15 @@ const STYLE = `
     text-align: left;
     pointer-events: auto;
   }
-  .zp-panel[hidden], .zp-logo[hidden] { display: none; }
+  .zp-panel[hidden], .zp-logo[hidden], li[hidden] { display: none; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
   li.has-chars .zp-txt { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
   .zp-ic { width: 16px; height: 16px; margin-top: 1px; }
+  li[data-state="met"] .zp-txt { color: var(--muted); }
+  li[data-state="unmet"] .zp-txt { color: var(--bad); font-weight: 500; }
+  .zp-note { grid-column: 2; display: block; font-size: 11px; color: var(--muted); }
+  .zp-note[hidden] { display: none; }
   .zp-chars {
     grid-column: 2;
     display: block;
@@ -95,12 +109,33 @@ function logoIcon(): SVGElement {
   return icon;
 }
 
-// 입력 전 상태 아이콘(회색 빈 원). 충족·미충족 아이콘은 #4 에서 붙인다.
-function pendingIcon(): SVGElement {
+// 줄 상태 아이콘 (docs/design/screens.html 1번). 판정 전(빈칸·unchecked)은 회색 빈 원, 충족은 초록 체크, 미충족은 빨간 X
+function stateIcon(state: LineState): SVGElement {
   const icon = svg('svg', { class: 'zp-ic', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
-  icon.append(svg('circle', { cx: '8', cy: '8', r: '6', fill: 'none', stroke: 'var(--pending)', 'stroke-width': '1.6' }));
+  if (state === 'met') {
+    icon.append(
+      svg('circle', { cx: '8', cy: '8', r: '7', fill: 'var(--ok)' }),
+      svg('path', {
+        d: 'M4.8 8.2l2.1 2.1 4.3-4.6',
+        fill: 'none',
+        stroke: 'var(--panel-bg)',
+        'stroke-width': '1.8',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }),
+    );
+  } else if (state === 'unmet') {
+    icon.append(
+      svg('circle', { cx: '8', cy: '8', r: '7', fill: 'var(--bad)' }),
+      svg('path', { d: 'M5.5 5.5l5 5M10.5 5.5l-5 5', stroke: 'var(--panel-bg)', 'stroke-width': '1.8', 'stroke-linecap': 'round' }),
+    );
+  } else {
+    icon.append(svg('circle', { cx: '8', cy: '8', r: '6', fill: 'none', stroke: 'var(--pending)', 'stroke-width': '1.6' }));
+  }
   return icon;
 }
+
+const REASON_MESSAGES: Record<UncheckedReason, string> = { idMissing: 'fieldIdMissing', idEmpty: 'fieldIdEmpty' };
 
 function toBox(rect: DOMRect): Box {
   return { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
@@ -155,7 +190,8 @@ function place(field: FieldUi): void {
   }
   const shown = isShown(field.input);
   setHidden(field.logo, !shown);
-  if (field.panel) setHidden(field.panel, !shown || !field.open);
+  // 보이는 줄이 하나도 없으면(onlyWhenUnmet 줄뿐) 패널을 띄우지 않는다 (spec §4.3)
+  if (field.panel) setHidden(field.panel, !shown || !field.open || !field.panel.querySelector('li:not([hidden])'));
   if (!shown) return;
 
   const rect = field.input.getBoundingClientRect();
@@ -167,7 +203,7 @@ function place(field: FieldUi): void {
   setStyle(field.logo, 'top', `${logo.top}px`);
   setStyle(field.logo, 'left', `${logo.left}px`);
 
-  if (field.panel && field.open) {
+  if (field.panel && !field.panel.hidden) {
     const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
     // 폭에 따라 줄이 접혀 높이가 바뀌므로 폭을 먼저 정한 뒤 높이를 재서 위아래를 고른다
     setStyle(field.panel, 'width', `${panelWidth(box, viewport)}px`);
@@ -203,17 +239,30 @@ function listen(): void {
   });
 }
 
-function buildPanel(lines: RuleLine[]): HTMLElement {
+interface PanelRow {
+  item: HTMLLIElement;
+  icon: SVGElement;
+  note: HTMLElement;
+  state: LineState | null;
+}
+
+function buildPanel(lines: RuleLine[]): { panel: HTMLElement; rows: PanelRow[] } {
   const panel = document.createElement('div');
   panel.className = 'zp-panel';
   panel.hidden = true;
   const list = document.createElement('ul');
+  const rows: PanelRow[] = [];
   for (const line of lines) {
     const item = document.createElement('li');
     const text = document.createElement('span');
     text.className = 'zp-txt';
     text.textContent = line.text;
-    item.append(pendingIcon(), text);
+    const icon = stateIcon('empty');
+    // unchecked 줄의 이유 (spec §4.4)
+    const note = document.createElement('span');
+    note.className = 'zp-note';
+    note.hidden = true;
+    item.append(icon, text);
     // 목록이 길어 줄에 다 적지 못한 문자는 줄을 누르면 말풍선으로 보여준다 (db spec §4)
     if (line.characters) {
       item.classList.add('has-chars');
@@ -227,19 +276,37 @@ function buildPanel(lines: RuleLine[]): HTMLElement {
         placeAll();
       });
     }
+    item.append(note);
     list.append(item);
+    rows.push({ item, icon, note, state: null });
   }
   panel.append(list);
   // 패널을 눌러도 입력란 포커스를 빼앗지 않는다
   panel.addEventListener('mousedown', (event) => event.preventDefault());
-  return panel;
+  return { panel, rows };
+}
+
+// 줄 상태를 그린다. 상태가 그대로면 DOM 을 건드리지 않는다 (MutationObserver 가 다시 불리지 않게)
+function renderRow(row: PanelRow, state: LineState, reason: UncheckedReason | undefined, shown: boolean): void {
+  setHidden(row.item, !shown);
+  // 이유는 상태가 같은 unchecked 여도 바뀔 수 있다 (아이디 칸 못 찾음 ↔ 비어 있음)
+  setHidden(row.note, !reason);
+  const note = reason ? chrome.i18n.getMessage(REASON_MESSAGES[reason]) : '';
+  if (row.note.textContent !== note) row.note.textContent = note;
+  if (row.state === state) return;
+  row.state = state;
+  row.item.dataset.state = state;
+  const icon = stateIcon(state);
+  row.icon.replaceWith(icon);
+  row.icon = icon;
 }
 
 /**
- * 입력란에 로고 버튼과 규칙 패널을 붙인다. `lines` 가 비어 있으면 로고만 붙인다 (spec §4.3).
+ * 입력란에 로고 버튼과 규칙 패널을 붙이고, 입력하는 동안 `rule` 로 줄마다 충족 여부를 표시한다 (spec §4.4).
+ * `lines` 는 `describeRule(rule)` 결과 그대로다. 보이는 줄이 없으면 로고만 보인다 (spec §4.3).
  * 같은 입력란에 두 번 붙이지 않는 것은 부르는 쪽(content.ts)이 맡는다.
  */
-export function attachFieldUi(input: HTMLInputElement, lines: RuleLine[]): void {
+export function attachFieldUi(input: HTMLInputElement, rule: Rule, lines: RuleLine[]): void {
   listen();
 
   const host = document.createElement('div');
@@ -257,7 +324,8 @@ export function attachFieldUi(input: HTMLInputElement, lines: RuleLine[]): void 
   logo.tabIndex = -1;
   logo.append(logoIcon());
 
-  const panel = lines.length > 0 ? buildPanel(lines) : null;
+  const built = lines.length > 0 ? buildPanel(lines) : null;
+  const panel = built?.panel ?? null;
   shadow.append(style, logo, ...(panel ? [panel] : []));
   document.documentElement.append(host);
 
@@ -266,7 +334,28 @@ export function attachFieldUi(input: HTMLInputElement, lines: RuleLine[]): void 
     if (panel) logo.setAttribute('aria-expanded', String(open));
     place(field);
   };
-  const onFocus = () => setOpen(true);
+  // 비밀번호·아이디 값을 읽어 줄 상태와 로고 색을 다시 정한다. 값은 이 함수 안에서만 쓴다
+  const update = () => {
+    const password = input.value;
+    const idField = findIdField(input);
+    const violations = password ? checkPassword(rule, password, { id: idField.value || undefined }) : [];
+    const result = lineStatuses(lines, violations, { passwordEmpty: password === '', id: idField.state });
+    built?.rows.forEach((row, index) => {
+      const status = result.lines[index];
+      renderRow(row, status.state, status.reason, status.shown);
+    });
+    if (logo.dataset.state !== result.logo) logo.dataset.state = result.logo;
+    place(field);
+  };
+  // 비밀번호 칸과 아이디 칸 어느 쪽이 바뀌어도 다시 정한다. 아이디 칸은 바뀔 수 있어 문서에서 받는다
+  const onInput = (event: Event) => {
+    if (event.target instanceof HTMLInputElement) update();
+  };
+  const onFocus = () => {
+    // 비밀번호 관리자가 이벤트 없이 값을 채웠을 수 있다
+    update();
+    setOpen(true);
+  };
   const onBlur = () => setOpen(false);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && field.open) setOpen(false);
@@ -280,6 +369,8 @@ export function attachFieldUi(input: HTMLInputElement, lines: RuleLine[]): void 
     open: false,
     destroy() {
       fields.delete(field);
+      document.removeEventListener('input', onInput, true);
+      document.removeEventListener('change', onInput, true);
       resizeObserver?.unobserve(input);
       input.removeEventListener('focus', onFocus);
       input.removeEventListener('blur', onBlur);
@@ -302,7 +393,10 @@ export function attachFieldUi(input: HTMLInputElement, lines: RuleLine[]): void 
   input.addEventListener('focus', onFocus);
   input.addEventListener('blur', onBlur);
   input.addEventListener('keydown', onKeyDown);
+  document.addEventListener('input', onInput, true);
+  document.addEventListener('change', onInput, true);
   resizeObserver?.observe(input);
   fields.add(field);
+  update();
   setOpen(document.activeElement === input);
 }
