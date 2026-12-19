@@ -49,6 +49,14 @@
     "message": "문자 목록 보기",
     "description": "팝업: 문자 목록 펼치기 (스크린 리더용)"
   },
+  "fieldIdMissing": {
+    "message": "아이디 칸을 찾지 못해 확인하지 않아요",
+    "description": "입력란 패널: 아이디 칸을 못 찾아 '아이디 포함 불가' 줄을 판정하지 않을 때"
+  },
+  "fieldIdEmpty": {
+    "message": "아이디를 입력하면 확인해요",
+    "description": "입력란 패널: 아이디 칸이 비어 '아이디 포함 불가' 줄을 판정하지 않을 때"
+  },
   "devApiBaseUrl": {
     "message": "API 주소",
     "description": "개발 빌드: API 주소 입력란"

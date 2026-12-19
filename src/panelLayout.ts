@@ -1,6 +1,4 @@
-// 규칙 패널과 입력란 로고의 위치·표시 줄을 정하는 순수 함수. DOM 에 의존하지 않는다 (spec §4.2, §4.3).
-
-import type { RuleLine } from 'zero-password/lite';
+// 규칙 패널과 입력란 로고의 위치를 정하는 순수 함수. DOM 에 의존하지 않는다 (spec §4.2, §4.3).
 
 export interface Box {
   top: number;
@@ -63,14 +61,6 @@ export function placeLogo(input: Box, occupiedLeft: number | null): { top: numbe
     top: input.top + (input.height - LOGO_SIZE) / 2,
     left: rightEdge - LOGO_INSET - LOGO_SIZE,
   };
-}
-
-/**
- * 패널에 그릴 줄. `onlyWhenUnmet` 줄(공백·한글 등 사용 불가)은 입력값이 그 조건을 어길 때만 보이는데,
- * 충족 여부 표시(#4) 전에는 판정하지 않으므로 늘 뺀다.
- */
-export function displayLines(lines: RuleLine[]): RuleLine[] {
-  return lines.filter((line) => !line.onlyWhenUnmet);
 }
 
 /** `characters` 목록을 말풍선에 보여줄 문자열로 바꾼다 (문자 사이에 공백) */
