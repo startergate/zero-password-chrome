@@ -52,6 +52,7 @@
       color: var(--accent);
       cursor: pointer;
     }
+    .pbtn.primary { background: var(--accent); color: var(--panel-bg); }
     .p-body { padding: 14px; display: grid; gap: 12px; }
     .p-host { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
     .p-sub { font-size: 12px; color: var(--muted); }
@@ -98,6 +99,7 @@
     </svg>
     <span class="name">0Password</span>
     <span class="dev" id="dev-badge" hidden>DEV</span>
+    <button class="pbtn" type="button" id="report" hidden></button>
     <button class="pbtn" type="button" id="retry" hidden></button>
   </header>
   <main class="p-body" id="body" aria-live="polite"></main>

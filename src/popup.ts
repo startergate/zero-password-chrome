@@ -5,11 +5,13 @@ import { DEFAULT_API_BASE_URL } from 'zero-password/lite';
 import { DEV_API_BASE_URL_KEY, isValidApiBaseUrl } from './devSettings';
 import { DevClearCacheRequest, DevResponse, DevSetApiBaseUrlRequest, GetRuleRequest, GetRuleResponse } from './messages';
 import { createLatestRequest, hostOf, isOtherDomainMatch, PopupState, stateFromResponse } from './popupState';
+import { buildReportUrl } from './report';
 
 const t = (key: string, substitutions?: string | string[]) => chrome.i18n.getMessage(key, substitutions);
 
 const body = document.getElementById('body') as HTMLElement;
 const retryButton = document.getElementById('retry') as HTMLButtonElement;
+const reportButton = document.getElementById('report') as HTMLButtonElement;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
@@ -64,8 +66,11 @@ function render(state: PopupState): void {
   body.replaceChildren();
   body.setAttribute('aria-busy', String(state.kind === 'loading'));
   bodyLabel(null);
-  // 버튼은 머리의 "0Password" 오른쪽에 둔다. 제보하기는 #7 에서 붙인다
+  // 버튼은 머리의 "0Password" 오른쪽에 둔다. 제보하기는 규칙 있음·없음에서만, 규칙 없음에서는 강조한다 (spec §5)
   retryButton.hidden = state.kind !== 'error';
+  reportState = state.kind === 'rule' || state.kind === 'notFound' ? state : null;
+  reportButton.hidden = !reportState;
+  reportButton.classList.toggle('primary', state.kind === 'notFound');
 
   if (state.kind === 'notWeb') {
     body.append(empty(t('popupNotWebTitle')));
@@ -101,6 +106,16 @@ function render(state: PopupState): void {
 }
 
 let currentHost: string | null = null;
+let currentUrl = '';
+/** 제보하기 버튼이 쓸 지금 상태 (규칙 있음·없음일 때만) */
+let reportState: Extract<PopupState, { kind: 'rule' | 'notFound' }> | null = null;
+
+// db 저장소의 규칙 요청 이슈 폼을 새 탭으로 연다 (spec §6)
+function openReport(): void {
+  if (!reportState) return;
+  const match = reportState.kind === 'rule' ? { domain: reportState.domain, rule: reportState.rule } : null;
+  chrome.tabs.create({ url: buildReportUrl({ host: reportState.host, pageUrl: currentUrl, match }) });
+}
 const latestLoad = createLatestRequest();
 
 async function load(): Promise<void> {
@@ -170,10 +185,13 @@ async function main(): Promise<void> {
   document.documentElement.lang = chrome.i18n.getUILanguage();
   retryButton.textContent = t('popupRetry');
   retryButton.addEventListener('click', () => load());
+  reportButton.textContent = t('popupReport');
+  reportButton.addEventListener('click', openReport);
   if (__DEV__) renderDevSettings();
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   currentHost = hostOf(tab?.url);
+  currentUrl = tab?.url ?? '';
   await load();
 }
 

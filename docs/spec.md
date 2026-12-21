@@ -49,8 +49,8 @@
 | 로그인 폼에서만 조회 | 구현됨 | #14, #15 |
 | 로그인 입력란 규칙 패널 (§4) | 구현됨 | #3 |
 | 입력 중 규칙별 충족 여부 (§4.4) | 구현됨 | #4 |
-| 팝업 (§5) | 구현됨 (제보하기 버튼은 #7) | #5 |
-| 제보하기 (§6) | **[계획]** | #7 |
+| 팝업 (§5) | 구현됨 | #5 |
+| 제보하기 (§6) | 구현됨 | #7 |
 | 권한 정리, 웹스토어 등록 (§7) | **[계획]** | #6 |
 
 ## 2. 구조
@@ -195,7 +195,7 @@ content script 와 popup 이 background 에 보내는 메시지는 하나다 (`m
 | 조회 실패 | "규칙을 불러오지 못했어요", "연결을 확인해 주세요." | 다시 시도 |
 | 웹사이트가 아님 (`http(s)` 가 아닌 탭) | "규칙을 볼 수 없는 페이지예요" | 없음 |
 
-- 제보하기 버튼은 §6(#7)에서 붙인다 **[계획]**. 지금은 다시 시도 버튼만 있다.
+- 제보하기 버튼은 규칙 있음·규칙 없음 상태에만 있다 (§6). 버튼 문구는 `_locales` 의 "제보하기"(영어 "Report").
 - 문자 목록이 `characters` 로 온 줄은 누르면 줄 아래에 목록을 펼친다 (§4.3 과 같음). 팝업은 포커스 제약이 없어서 키보드로도 연다.
 - 고정 문구는 `_locales` 에 있고, 규칙 줄 문구는 브라우저 UI 언어로 db 가 만든다 (§4.3).
 
@@ -208,17 +208,18 @@ content script 와 popup 이 background 에 보내는 메시지는 하나다 (`m
 - API 주소를 바꾸거나 기본값으로 되돌릴 때도 캐시를 비운다. 캐시 키에 주소가 들어가지 않아 이전 서버의 결과가 남기 때문이다 (호승 결정).
 - 팝업은 테스트 페이지의 `<meta name="0password-test-domain">` 을 따르지 않고 탭의 실제 호스트로 조회한다 (호승 결정). 실제 규칙 화면은 실제 사이트나 API 주소 바꾸기로 확인한다.
 
-## 6. 제보하기 **[계획]**
+## 6. 제보하기 (구현됨)
 
 - 0Password 는 오픈소스 프로젝트이고 규칙은 기여자들이 모은다. 그래서 "알려주시면 저희가 추가할게요" 같은 운영자 말투는 쓰지 않는다 (호승 결정). 버튼 이름은 "제보하기"로 두고, 문구는 짧게 쓴다.
 - 제보에는 비밀번호 입력값을 절대 넣지 않는다.
-- 이동 대상: db 저장소의 규칙 요청 이슈 폼(`rule-request.yml`)을 새 탭으로 연다 (호승 결정). 이슈 폼은 각 입력란의 `id` 를 URL 쿼리로 넘기면 채워진 채로 열린다 ([GitHub 문서](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema)).
+- 이동 대상: db 저장소의 규칙 요청 이슈 폼(`rule-request.yml`)을 새 탭(`chrome.tabs.create`)으로 연다 (호승 결정). 주소는 `report.ts` 의 순수 함수 `buildReportUrl` 이 `URLSearchParams` 로 만든다. 이슈 폼은 각 입력란의 `id` 를 URL 쿼리로 넘기면 채워진 채로 열린다 ([GitHub 문서](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema)).
   - 예: `https://github.com/startergate/zero-password-db/issues/new?template=rule-request.yml&title=[Rule] nid.naver.com&domain=nid.naver.com&page=https://nid.naver.com/nidlogin.login`
   - `title`: `[Rule] <domain>`
   - `domain`: 규칙 있음이면 매칭된 `domain`, 규칙 없음이면 현재 호스트
   - `page`: 현재 탭의 origin + 경로 (질의 문자열과 해시는 뺀다. 로그인 URL 에 토큰이 붙는 경우가 있어서)
-  - `rule`: 규칙 있음이면 지금 규칙 JSON
-  - `type`(드롭다운): 규칙 있음이면 "Change an existing rule", 없으면 "Add a new site". 드롭다운이 쿼리로 채워지는지는 문서에 분명하지 않아 구현할 때 확인한다.
+  - `rule`: 규칙 있음이면 지금 규칙 JSON (`JSON.stringify(rule, null, 2)`). 규칙 없음이면 넣지 않는다
+  - 탭 주소를 읽지 못하면 `page` 는 넣지 않는다
+  - `type`(드롭다운): 규칙 있음이면 "Change an existing rule", 없으면 "Add a new site". 드롭다운이 쿼리로 채워지는지는 문서에 분명하지 않다. 쿼리는 넣어 두었고, 실제로 채워지는지는 GitHub 에 로그인한 브라우저에서 아직 확인하지 않았다.
   - 사이트의 비밀번호 안내 문구와 스크린샷은 제보자가 직접 쓴다.
 - 단점: 제보하려면 GitHub 계정이 필요하고 폼이 영어다. 1.0 이후 자체 제보 폼으로 바꿀 수 있다.
 
