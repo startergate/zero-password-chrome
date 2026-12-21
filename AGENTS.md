@@ -35,6 +35,7 @@
 | `src/rules.ts` | lite 클라이언트로 규칙 조회·캐시 (`lookupRule`), 개발 빌드의 API 주소 바꾸기·캐시 비우기 |
 | `src/messages.ts` | content/popup ↔ background 메시지 형식 |
 | `src/popup.ts`, `src/popup.html` | 익스텐션 아이콘 팝업 |
+| `src/report.ts` | 제보하기 이슈 폼 주소를 만드는 순수 함수 (`buildReportUrl`) |
 | `src/popupState.ts` | 팝업 상태(불러오는 중·규칙 있음·없음·실패·웹사이트 아님)를 정하는 순수 함수 |
 | `src/ruleStorage.ts` | lite 캐시 저장소(chrome 자체 키 접두사)와 캐시 비우기 |
 | `src/devSettings.ts` | 개발 빌드 설정(API 주소) 저장 키 |

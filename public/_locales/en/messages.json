@@ -37,6 +37,10 @@
     "message": "Try again",
     "description": "팝업: 다시 시도 버튼"
   },
+  "popupReport": {
+    "message": "Report",
+    "description": "팝업: 제보하기 버튼 (spec §6)"
+  },
   "popupNotWebTitle": {
     "message": "Rules aren't available on this page",
     "description": "팝업: http(s) 가 아닌 탭"

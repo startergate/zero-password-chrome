@@ -1,6 +1,6 @@
 // 팝업에 보여줄 상태를 정하는 순수 함수 (spec §5). 화면 그리기는 popup.ts 가 한다.
 
-import { describeRule, type RuleLine } from 'zero-password/lite';
+import { describeRule, type Rule, type RuleLine } from 'zero-password/lite';
 import type { GetRuleResponse } from './messages';
 
 export type PopupState =
@@ -9,9 +9,9 @@ export type PopupState =
   | { kind: 'loading'; host: string }
   /**
    * 규칙 있음. `domain` 이 `host` 와 다르면 상위 도메인 등 다른 항목이 매칭된 것이다.
-   * `lines` 가 비어 있으면 "특별한 제한 없음" 으로 그린다.
+   * `lines` 가 비어 있으면 "특별한 제한 없음" 으로 그린다. `rule` 은 제보하기에 넣는다 (spec §6).
    */
-  | { kind: 'rule'; host: string; domain: string; lines: RuleLine[] }
+  | { kind: 'rule'; host: string; domain: string; rule: Rule; lines: RuleLine[] }
   | { kind: 'notFound'; host: string }
   | { kind: 'error'; host: string };
 
@@ -31,7 +31,7 @@ export function stateFromResponse(host: string, response: GetRuleResponse, local
   if (!response.ok) return response.error === 'not_found' ? { kind: 'notFound', host } : { kind: 'error', host };
   // 패널과 같은 문구를 쓴다. 공백·한글 등 사용 불가 줄은 입력값을 어길 때만 보이는 줄이라 팝업에서는 뺀다
   const lines = describeRule(response.rule, { locale }).filter((line) => !line.onlyWhenUnmet);
-  return { kind: 'rule', host, domain: response.domain, lines };
+  return { kind: 'rule', host, domain: response.domain, rule: response.rule, lines };
 }
 
 /** 부제를 "<domain> 규칙" 으로 바꿔야 하는지 (호스트와 다른 항목이 매칭됨) */

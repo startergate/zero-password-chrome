@@ -41,7 +41,7 @@ describe('stateFromResponse', () => {
 
   test('제한이 없는 규칙은 줄이 없다 ("특별한 제한 없음")', () => {
     const state = stateFromResponse('a.com', { ok: true, domain: 'a.com', rule: {} }, 'ko');
-    expect(state).toEqual({ kind: 'rule', host: 'a.com', domain: 'a.com', lines: [] });
+    expect(state).toEqual({ kind: 'rule', host: 'a.com', domain: 'a.com', rule: {}, lines: [] });
   });
 
   test('규칙 없음과 조회 실패', () => {
